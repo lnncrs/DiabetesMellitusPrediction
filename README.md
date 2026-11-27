@@ -5,21 +5,15 @@
 ![UFABC Logo](assets/logotipo-ufabc-extenso.png)
 
 Universidade Federal do ABC - Bacharelado em Ciência e Tecnologia<br />
-Interação Humano-Computador - disciplina e quadrimestre a confirmar
+Interação Humano-Computador
 
-Lenin Cristi - RA 21030114
-
-Murilo Davanso - RA 11202230695
-
-Arthur Vieira Freitas de Jesus - RA 11202321538
-
-Igor Santos Botelho - RA 11202232309
-
-Enric - RA 11202320596
-
-Thalita Kelly Ferreira da Costa - RA 11202131854
-
-Leonardo Jae Yong Noh - RA 11202230594
+Lenin Cristi - RA 21030114<br />
+Murilo Davanso - RA 11202230695<br />
+Arthur Vieira Freitas de Jesus - RA 11202321538<br />
+Igor Santos Botelho - RA 11202232309<br />
+Enric - RA 11202320596<br />
+Thalita Kelly Ferreira da Costa - RA 11202131854<br />
+Leonardo Jae Yong Noh - RA 11202230594<br />
 
 ## Resumo
 
@@ -48,16 +42,16 @@ Abra um terminal na pasta do repositório, navegue até a pasta ml, instale as d
 
 ```powershell
 cd ml
-uv sync
+uv sync --locked
 ```
 
 ### 2. Inicie o servidor MLflow
 
-Abra um novo terminal na pasta do repositório, navegue até a pasta ml e inicie o servidor MLflow:
+Reutilize o terminal anterior na pasta do repositório e inicie o servidor MLflow:
 
 ```powershell
-cd ml
-uv run mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///../outputs/mlflow/mlflow.db --artifacts-destination ../outputs/mlflow/artifacts
+uv run --locked python -c "from pathlib import Path; Path('../outputs/mlflow').mkdir(parents=True, exist_ok=True)"
+uv run --locked mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///../outputs/mlflow/mlflow.db --artifacts-destination ../outputs/mlflow/artifacts
 ```
 
 **A interface do MLflow estará disponível em <http://127.0.0.1:5000>.**
@@ -76,7 +70,7 @@ Abra um novo terminal na pasta do repositório, navegue até a pasta backend e e
 
 ```powershell
 cd backend
-uv sync
+uv sync --locked
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 uv run uvicorn app.main:app --reload
 ```
