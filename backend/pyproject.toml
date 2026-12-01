@@ -2,18 +2,20 @@
 name = "diabetes-mellitus-backend"
 version = "0.1.0"
 description = "API acadêmica de predição de diabetes e explicabilidade."
-requires-python = ">=3.14,<3.15"
+requires-python = ">=3.12,<3.13"
 dependencies = [
     "fastapi",
-    "mlflow==3.17.1",
-    "scikit-learn==1.9.1",
-    "xgboost==3.4.1",
-    "pandas==3.0.6",
-    "numpy==2.5.4",
-    "scipy==1.18.1",
+    "mlflow==2.16.2",
+    "scikit-learn==1.5.2",
+    "xgboost==2.1.1",
+    "pandas==2.2.3",
+    "numpy==1.26.4",
+    "scipy==1.13.1",
     "cloudpickle==3.1.2",
+    "pyarrow==17.0.0",
     "pydantic-settings",
     "python-json-logger",
+    "sqlalchemy<2.1",
     "uvicorn[standard]",
 ]
 
@@ -31,12 +33,12 @@ dev = ["httpx", "pytest", "ruff", "pyright"]
 testpaths = ["tests"]
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py312"
 line-length = 88
 
 [tool.pyright]
 include = ["src", "tests"]
-pythonVersion = "3.14"
+pythonVersion = "3.12"
 typeCheckingMode = "basic"
 venvPath = "."
 venv = ".venv"

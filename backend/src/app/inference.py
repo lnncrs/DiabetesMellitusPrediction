@@ -41,8 +41,7 @@ class ModelService:
         self.model_version = None
         if self.settings.mlflow_model_name is None:
             return
-        # O servidor usa um único registro por processo. A versão atual do MLflow
-        # também consulta a configuração global ao resolver URIs models:/.
+        # O MLflow resolve URIs models:/ pelo registro configurado no processo.
         mlflow.set_tracking_uri(str(self.settings.mlflow_tracking_uri))
         mlflow.set_registry_uri(str(self.settings.mlflow_tracking_uri))
         model_version = self._resolve_model_version()
@@ -50,7 +49,6 @@ class ModelService:
         local_path = mlflow.artifacts.download_artifacts(
             artifact_uri=model_uri,
             tracking_uri=str(self.settings.mlflow_tracking_uri),
-            registry_uri=str(self.settings.mlflow_tracking_uri),
         )
         model: Any = mlflow_sklearn.load_model(local_path)
         if tuple(model.feature_names_in_) != FEATURE_COLUMNS:

@@ -62,7 +62,6 @@ def test_prediction_loads_once_and_preserves_named_features(
     download.assert_called_once_with(
         artifact_uri="models:/niddk-diabetes-xgboost/4",
         tracking_uri="http://127.0.0.1:5000/",
-        registry_uri="http://127.0.0.1:5000/",
     )
     load.assert_called_once_with("local-model")
     set_tracking.assert_called_once_with("http://127.0.0.1:5000/")
@@ -102,7 +101,6 @@ def test_latest_model_version_is_resolved_at_startup(
     download.assert_called_once_with(
         artifact_uri="models:/niddk-diabetes-xgboost/7",
         tracking_uri="http://127.0.0.1:5000/",
-        registry_uri="http://127.0.0.1:5000/",
     )
 
 

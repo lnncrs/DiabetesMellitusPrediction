@@ -2,6 +2,7 @@
   "python.defaultInterpreterPath": "${workspaceFolder}/ml/.venv",
   "python-envs.workspaceSearchPaths": [
     "./ml/.venv",
+    "./ml-temp/.venv",
     "./backend/.venv"
   ],
   "python.terminal.activateEnvironment": false,

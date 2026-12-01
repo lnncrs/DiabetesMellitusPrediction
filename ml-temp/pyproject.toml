@@ -1,0 +1,26 @@
+[project]
+name = "diabetes-mellitus-ml-temp"
+version = "0.1.0"
+description = "Ambiente Python 3.10 para testar o modelo no Responsible AI do Azure ML."
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "azure-ai-ml",
+    "azure-identity",
+    "azureml-mlflow",
+    "cloudpickle==3.1.2",
+    "ipykernel",
+    "matplotlib",
+    "mlflow==2.16.2",
+    "numpy==1.26.4",
+    "pandas==2.2.3",
+    "pyarrow==17.0.0",
+    "python-dotenv",
+    "scikit-learn==1.5.2",
+    "scipy==1.13.1",
+    "seaborn",
+    "sqlalchemy<2.1",
+    "xgboost==2.1.1",
+]
+
+[tool.uv]
+package = false

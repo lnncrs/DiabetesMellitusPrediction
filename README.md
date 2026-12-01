@@ -48,16 +48,17 @@ Abra um terminal na pasta do repositório, navegue até a pasta ml, instale as d
 
 ```powershell
 cd ml
-uv sync
+uv sync --locked --python 3.12
 ```
 
 ### 2. Inicie o servidor MLflow
 
-Abra um novo terminal na pasta do repositório, navegue até a pasta ml e inicie o servidor MLflow:
+Abra um novo terminal na raiz do repositório e inicie o servidor MLflow a partir de `ml`:
 
 ```powershell
 cd ml
-uv run mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///../outputs/mlflow/mlflow.db --artifacts-destination ../outputs/mlflow/artifacts
+New-Item -ItemType Directory -Force ../outputs/mlflow | Out-Null
+uv run --locked mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///../outputs/mlflow/mlflow.db --artifacts-destination ../outputs/mlflow/artifacts
 ```
 
 **A interface do MLflow estará disponível em <http://127.0.0.1:5000>.**
@@ -76,9 +77,9 @@ Abra um novo terminal na pasta do repositório, navegue até a pasta backend e e
 
 ```powershell
 cd backend
-uv sync
+uv sync --locked --python 3.12
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-uv run uvicorn app.main:app --reload
+uv run --locked uvicorn app.main:app --reload
 ```
 
 O arquivo `.env` de exemplo usa `APP_MLFLOW_MODEL_VERSION=latest`, que carrega a versão mais recente registrada na inicialização.
@@ -125,7 +126,9 @@ As pastas `data/` e `outputs/` são ignoradas pelo Git e serão criadas pelos no
 
 ## Ambiente local
 
-Os ambientes de treinamento e backend são preparados usando `uv`: `ml/.venv` e `backend/.venv`. O ambiente frontend é preparado com `npm install`, e dependências NPM ficam em `frontend/node_modules`. As versões Python estão registradas nos respectivos `uv.lock`; o frontend usa `package-lock.json`.
+Os ambientes de treinamento e backend usam Python 3.12 e são preparados com `uv` em `ml/.venv` e `backend/.venv`. As versões de MLflow, scikit-learn, XGBoost, NumPy, pandas, SciPy, cloudpickle e PyArrow são alinhadas nos dois projetos para carregar os pipelines serializados com as mesmas dependências. O ambiente frontend usa `npm install` e `package-lock.json`.
+
+Após migrar de Python 3.14, sincronize os dois ambientes com `uv sync --locked` nas respectivas pastas e selecione o kernel Python 3.12 em Jupyter. Treine e registre uma nova versão do modelo com esse kernel antes de usá-la na API ou no Responsible AI. Se o SQLite local tiver sido criado por uma versão mais nova do MLflow, preserve o banco anterior e use um novo caminho para o servidor MLflow 2.16.2.
 
 O `.gitignore` exclui ambientes virtuais, `node_modules`, arquivos locais de configuração e as pastas `data/` e `outputs/`.
 
@@ -147,26 +150,36 @@ Execute o servidor MLFlow a seguir no terminal a partir da raiz do repositório:
 
 ```powershell
 cd ml
-uv sync
-uv run mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///../outputs/mlflow/mlflow.db --artifacts-destination ../outputs/mlflow/artifacts
+uv sync --locked --python 3.12
+New-Item -ItemType Directory -Force ../outputs/mlflow | Out-Null
+uv run --locked mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///../outputs/mlflow/mlflow.db --artifacts-destination ../outputs/mlflow/artifacts
 ```
+
+Se o servidor já abriu esse banco com MLflow 2.16.2, reutilize-o após trocar para Python 3.12. Se a inicialização falhar por incompatibilidade de schema, preserve a pasta anterior e, com o servidor parado, use um novo diretório a partir de `ml`:
+
+```powershell
+New-Item -ItemType Directory -Force ../outputs/mlflow-2.16 | Out-Null
+uv run --locked mlflow server --host 127.0.0.1 --port 5000 --backend-store-uri sqlite:///../outputs/mlflow-2.16/mlflow.db --artifacts-destination ../outputs/mlflow-2.16/artifacts
+```
+
+Com o banco novo, execute o notebook 03 para registrar o modelo que a API vai carregar.
 
 **A interface do MLflow estará disponível em <http://127.0.0.1:5000>.**
 
-O notebook 04 usa `mlflow.sklearn.autolog()` para registrar parâmetros, métricas, gráficos, metadados e o modelo no Model Registry.
+O notebook 03 registra parâmetros, métricas, artefatos e uma versão do modelo no MLflow local.
 
 Cada execução cria uma nova rodada dentro do experimento `niddk-diabetes-xgboost`, que o notebook recarrega para conferir previsões.
 
 ### Preparando os dados
 
-Prepare o ambiente de desenvolvimento executando `uv sync` dentro da pasta `ml` para instalar as dependências Python necessárias:
+Prepare o ambiente de desenvolvimento na pasta `ml`:
 
 ```powershell
 cd ml
-uv sync
+uv sync --locked --python 3.12
 ```
 
-Os notebooks 01 e 02 baixam e preparam os dados, seus CSVs originais, metadados de origem e arquivos parquet ficam em `data/`.
+O notebook 01 prepara os dados NIDDK. Os CSVs originais, metadados de origem e arquivos Parquet ficam em `data/`.
 
 Downloads já existentes são reutilizados, mas `FORCE_DOWNLOAD = True` permite sobrescrevê-los. Durante a preparação, os notebooks também verificam tipos, valores ausentes e duplicados, estatísticas, balanceamento das classes e geram gráficos exploratórios.
 
@@ -176,19 +189,19 @@ Downloads já existentes são reutilizados, mas `FORCE_DOWNLOAD = True` permite 
 
 ### Treinando o modelo
 
-Com os dados NIDDK preparados pelo notebook 02, o notebook [03 - Classificação com XGBoost - NIDDK Diabetes](ml/notebooks/03-xgboost-niddk-diabetes.ipynb) separa os atributos do alvo, cria os conjuntos de treino e teste e avalia um classificador XGBoost.
+Com os dados NIDDK preparados pelo notebook 01, o notebook [02 - Classificação com XGBoost](ml/notebooks/02-xgboost-niddk-diabetes.ipynb) cria os conjuntos de treino e teste e avalia um classificador XGBoost.
 
-O notebook [04 - XGBoost com MLflow - NIDDK Diabetes](ml/notebooks/04-mlflow-niddk-diabetes.ipynb) repete esse experimento de forma independente e registra seu resultado no MLflow, para executá-lo é necessário rodar o servidor do MLflow localmente.
+O notebook [03 - XGBoost com MLflow](ml/notebooks/03-mlflow-niddk-diabetes.ipynb) registra o modelo no servidor local. Os notebooks [04 - Azure ML](ml/notebooks/04-azureml-niddk-diabetes.ipynb) e [05 - Responsible AI](ml/notebooks/05-responsible-niddk-diabetes.ipynb) usam o workspace Azure ML e podem ser executados com o servidor local desligado.
 
 ### Executando o Backend
 
-O backend FastAPI carrega o último modelo registrado pelo notebook 04 e suas versões de MLflow, scikit-learn, XGBoost, pandas, NumPy, SciPy e cloudpickle acompanham o ambiente de treinamento para assegurar a compatibilidade do modelo.
+Na configuração local, o backend FastAPI carrega o modelo que o notebook 03 registra no servidor MLflow.
 
-Prepare o ambiente de execução do backend executando `uv sync` dentro da pasta `backend` para instalar as dependências Python necessárias:
+Prepare o ambiente de execução do backend:
 
 ```powershell
 cd backend
-uv sync
+uv sync --locked --python 3.12
 ```
 
 Ainda em `backend/`, copie `.env.example` para `.env`, configuração padrão busca a versão mais recente de `niddk-diabetes-xgboost`:

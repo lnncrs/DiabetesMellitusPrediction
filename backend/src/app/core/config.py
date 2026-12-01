@@ -1,6 +1,6 @@
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Literal
+from typing import Literal, Self
 
 from pydantic import Field, HttpUrl, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     mlflow_model_version: ModelVersion | None = Field(default=None)
 
     @model_validator(mode="after")
-    def validate_model_configuration(self) -> Settings:
+    def validate_model_configuration(self) -> Self:
         if (self.mlflow_model_name is None) != (self.mlflow_model_version is None):
             raise ValueError("Configure nome e versão do modelo juntos.")
         if (
