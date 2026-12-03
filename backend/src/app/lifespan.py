@@ -16,3 +16,5 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         service.model = None
+        service.explainability.clear()
+        service.model_card = None

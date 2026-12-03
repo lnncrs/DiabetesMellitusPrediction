@@ -58,6 +58,13 @@ def test_prediction_loads_once_and_preserves_named_features(
                 "probability_diabetes": 0.8,
                 "model_name": "niddk-diabetes-xgboost",
                 "model_version": 4,
+                "explanation": {
+                    "status": "unavailable",
+                    "evaluation_run_id": None,
+                    "output_scale": "probability_class_1",
+                    "base_value": None,
+                    "features": [],
+                },
             }
     download.assert_called_once_with(
         artifact_uri="models:/niddk-diabetes-xgboost/4",
@@ -68,7 +75,7 @@ def test_prediction_loads_once_and_preserves_named_features(
     set_registry.assert_called_once_with("http://127.0.0.1:5000/")
     frame = model.predict.call_args.args[0]
     pd.testing.assert_frame_equal(
-        frame, pd.DataFrame([SAMPLE], columns=list(FEATURE_COLUMNS))
+        frame, pd.DataFrame([SAMPLE], columns=pd.Index(FEATURE_COLUMNS))
     )
 
 

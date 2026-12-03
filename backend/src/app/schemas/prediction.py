@@ -2,6 +2,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from app.schemas.explanation import Explanation
+
 
 class PredictionInput(BaseModel):
     model_config = ConfigDict(
@@ -36,3 +38,4 @@ class PredictionOutput(BaseModel):
     probability_diabetes: float = Field(ge=0, le=1)
     model_name: str
     model_version: int
+    explanation: Explanation = Field(default_factory=Explanation)

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -11,3 +12,12 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     checks: dict[str, str] = Field(default_factory=dict)
+
+
+class AvailabilityResponse(BaseModel):
+    api: Literal["connected"] = "connected"
+    mlflow: Literal["connected", "unavailable"]
+    model: Literal["ready", "unavailable"]
+    model_name: str | None
+    model_version: int | None
+    checked_at: datetime

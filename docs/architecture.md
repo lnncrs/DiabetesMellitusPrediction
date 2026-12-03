@@ -1,6 +1,6 @@
 # Base local
 
-O monorepo separa experimentação (`ml/`), API (`backend/`) e interface (`frontend/`). Os ambientes Python usam 3.14 e lockfiles independentes. O frontend usa Node.js 24 LTS e NPM.
+O monorepo separa experimentação (`ml/`), API (`backend/`) e interface (`frontend/`). Os ambientes Python usam 3.12 e lockfiles independentes. O frontend usa Node.js 24 LTS e NPM.
 
 O backend e o frontend foram adaptados do SampleCodex. Foram preservados a fábrica FastAPI, configurações Pydantic, lifecycle, schemas, request IDs, respostas de erro, organização React e proxy `/api`. A licença da base está em `LICENSE-SampleCodex`.
 
@@ -15,3 +15,11 @@ A rota `/` apresenta o formulário de predição e chama `POST /api/predict` por
 As tarefas do VS Code usam diretórios de trabalho explícitos e `uv run`, sem depender de ativação manual. O interpretador inicial aponta para `ml/.venv`. O registro do kernel é local a cada usuário e precisa ser repetido após mover ou recriar o ambiente.
 
 Os notebooks criam `data/` quando necessário. Os processos que gerarem modelos e armazenamento de experimentos criarão `outputs/`. Ambas são ignoradas pelo Git.
+
+O notebook `04-explainable-niddk-diabetes.ipynb` carrega uma versão explícita do registro local, verifica o hash do Parquet e recupera os índices de treino/teste da execução de origem. Avalia o teste completo com MLflow e explica uma amostra com Tree SHAP em escala de probabilidade, usando background de treino. Registra uma execução de avaliação, o explicador, gráficos e JSON com proveniência. O backend carrega os artefatos da avaliação selecionada por `APP_MLFLOW_EVALUATION_RUN_ID`, valida o vínculo com a versão do modelo e oferece explicação individual em `POST /api/predict` e relatório global em `GET /api/model/report`. A falha do explicador não impede predições. O frontend exibe contribuições em tabela e consulta o relatório global sob demanda. Os notebooks `99-azureml-niddk-diabetes.ipynb` e `99-responsible-niddk-diabetes.ipynb` preservam o caminho alternativo Azure fora da sequência principal.
+
+O notebook 03 registra o cartão editorial e técnico em `metadata/model_card.json` na execução de treino. O backend carrega esse artefato independentemente do explicador e verifica nome, execução, hash do dataset e contrato de atributos. O endpoint `/api/model/report` consolida `model_card` e `evaluation` como campos opcionais; não inventa informações para registros antigos. O notebook 04 valida o cartão de origem e registra também os metadados do método de explicabilidade.
+
+O endpoint `/api/health/status` verifica a conectividade atual com o MLflow e informa separadamente a prontidão do modelo em memória. O React consulta esse endpoint periodicamente e por ação explícita. A explicação individual usa `details`/`summary`, inicialmente fechado. Um link com aviso abre o cartão em nova aba, preservando o formulário. A página `/model-card` identifica nome, versão e avaliação no endereço e cancela a consulta se for desmontada.
+
+A página histórica usa `/api/models/{nome}/versions/{versão}/card` e `/plots/{id}`, com `evaluation_run_id` opcional e explícito. O backend valida a proveniência sem carregar pickles, lista somente gráficos permitidos e serve PNGs com tamanho limitado. Não seleciona uma avaliação automaticamente, nem depende da versão de inferência ativa. A camada do registro configura a URI global necessária ao proxy `mlflow-artifacts:/` do MLflow 2.16; um único registro é usado por processo. O endpoint anterior `/api/model/report` continua fornecendo o resumo em memória da versão ativa.

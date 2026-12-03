@@ -5,6 +5,9 @@ import {
   type PredictionOutput,
 } from '../api/prediction'
 import { predictionCases } from '../fixtures/predictionCases'
+import { PredictionExplanation } from '../components/PredictionExplanation'
+import { modelCardHref } from '../api/cardPage'
+import { ServiceAvailability } from '../components/ServiceAvailability'
 
 const fields: {
   name: keyof PredictionInput
@@ -143,13 +146,13 @@ export function LandingPage() {
       <section className="prediction-intro" aria-labelledby="prediction-title">
         <p className="eyebrow">Projeto acadêmico · UFABC</p>
         <h1 id="prediction-title">Predição de diabetes</h1>
-        <p>Preencha os dados ou escolha um exemplo para consultar o modelo.</p>
         <p className="educational-note">
           Demonstração educacional. O resultado não constitui diagnóstico
           médico.
         </p>
       </section>
 
+      <ServiceAvailability />
       <div className="prediction-layout">
         <section className="form-panel" aria-labelledby="form-title">
           <div className="panel-heading">
@@ -180,7 +183,12 @@ export function LandingPage() {
                       Object.fromEntries(
                         Object.entries(item.values).map(([key, value]) => [
                           key,
-                          String(value),
+                          String(
+                            key === 'imc' ||
+                              key === 'indice_hereditariedade_diabetes'
+                              ? Number(value.toFixed(2))
+                              : value,
+                          ),
                         ]),
                       ) as FormValues,
                     )
@@ -309,6 +317,16 @@ export function LandingPage() {
                     <dd>{state.result.model_version}</dd>
                   </div>
                 </dl>
+                <PredictionExplanation prediction={state.result} />
+                <p className="model-card-link">
+                  <a
+                    href={modelCardHref(state.result)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    Ver cartão do modelo
+                  </a>
+                </p>
               </div>
             )}
           </div>

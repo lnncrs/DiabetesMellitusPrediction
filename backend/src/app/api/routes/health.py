@@ -1,15 +1,40 @@
+from datetime import UTC, datetime
 from typing import Annotated
 
+import requests
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
 
 from app.core.config import Settings
 from app.dependencies import get_model_service, get_settings
 from app.inference import ModelService
-from app.schemas.health import HealthResponse
+from app.schemas.health import AvailabilityResponse, HealthResponse
 from app.version import get_version
 
 router = APIRouter(tags=["health"])
+
+
+@router.get("/status", response_model=AvailabilityResponse)
+def availability(
+    settings: Annotated[Settings, Depends(get_settings)],
+    service: Annotated[ModelService, Depends(get_model_service)],
+) -> AvailabilityResponse:
+    try:
+        response = requests.get(
+            f"{str(settings.mlflow_tracking_uri).rstrip('/')}/health",
+            timeout=(0.5, 1),
+            allow_redirects=False,
+        )
+        connected = response.status_code == 200
+    except requests.RequestException:
+        connected = False
+    return AvailabilityResponse(
+        mlflow="connected" if connected else "unavailable",
+        model="ready" if service.is_ready else "unavailable",
+        model_name=settings.mlflow_model_name,
+        model_version=service.model_version,
+        checked_at=datetime.now(UTC),
+    )
 
 
 def build_health_response(settings: Settings) -> HealthResponse:

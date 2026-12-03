@@ -1,5 +1,6 @@
 import { LandingPage } from './pages/LandingPage'
 import { HomePage } from './pages/HomePage'
+import { ModelCardPage } from './pages/ModelCardPage'
 import './App.css'
 
 function App() {
@@ -30,6 +31,8 @@ function App() {
         <LandingPage />
       ) : path === '/home' ? (
         <HomePage />
+      ) : path === '/model-card' ? (
+        <ModelCardPage />
       ) : (
         <main className="prediction-page">
           <h1>Página não encontrada</h1>

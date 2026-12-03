@@ -33,6 +33,9 @@ class Settings(BaseSettings):
     mlflow_tracking_uri: HttpUrl = HttpUrl("http://127.0.0.1:5000")
     mlflow_model_name: str | None = Field(default=None, pattern=r"^[A-Za-z0-9_.-]+$")
     mlflow_model_version: ModelVersion | None = Field(default=None)
+    mlflow_evaluation_run_id: str | None = Field(
+        default=None, pattern=r"^[a-f0-9]{32}$"
+    )
 
     @model_validator(mode="after")
     def validate_model_configuration(self) -> Self:

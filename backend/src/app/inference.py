@@ -1,5 +1,6 @@
 """Carregamento e inferência de modelo fora da camada HTTP."""
 
+import logging
 from typing import Any, Literal
 
 import mlflow.artifacts
@@ -9,6 +10,9 @@ import pandas as pd
 from mlflow import MlflowClient
 
 from app.core.config import Settings
+from app.explainability import ExplainabilityService
+from app.model_card import load_model_card
+from app.schemas.model_card import ModelCard
 
 FEATURE_COLUMNS = (
     "gestacoes",
@@ -31,6 +35,8 @@ class ModelService:
         self.settings = settings
         self.model: Any = None
         self.model_version: int | None = None
+        self.explainability = ExplainabilityService()
+        self.model_card: ModelCard | None = None
 
     @property
     def is_ready(self) -> bool:
@@ -39,6 +45,8 @@ class ModelService:
     def load(self) -> None:
         self.model = None
         self.model_version = None
+        self.explainability.clear()
+        self.model_card = None
         if self.settings.mlflow_model_name is None:
             return
         # O MLflow resolve URIs models:/ pelo registro configurado no processo.
@@ -57,6 +65,32 @@ class ModelService:
             raise ValueError("O modelo não possui as classes esperadas: 0 e 1.")
         self.model = model
         self.model_version = model_version
+        try:
+            self.model_card = load_model_card(
+                MlflowClient(tracking_uri=str(self.settings.mlflow_tracking_uri)),
+                self.settings.mlflow_model_name,
+                model_version,
+                FEATURE_COLUMNS,
+            )
+        except Exception:
+            logging.getLogger(__name__).warning(
+                "Cartão ausente ou incompatível; predição permanece disponível.",
+                exc_info=True,
+            )
+        if self.settings.mlflow_evaluation_run_id:
+            try:
+                self.explainability.load(
+                    MlflowClient(tracking_uri=str(self.settings.mlflow_tracking_uri)),
+                    self.settings.mlflow_evaluation_run_id,
+                    self.settings.mlflow_model_name,
+                    model_version,
+                    FEATURE_COLUMNS,
+                )
+            except Exception:
+                self.explainability.clear()
+                logging.getLogger(__name__).exception(
+                    "Não foi possível carregar a avaliação; predição permanece disponível."
+                )
 
     def _resolve_model_version(self) -> int:
         configured_version = self.settings.mlflow_model_version
@@ -74,7 +108,7 @@ class ModelService:
     def predict(self, features: dict[str, int | float]) -> tuple[Literal[0, 1], float]:
         if self.model is None:
             raise ModelUnavailableError
-        frame = pd.DataFrame([features], columns=list(FEATURE_COLUMNS))
+        frame = pd.DataFrame([features], columns=pd.Index(FEATURE_COLUMNS))
         predictions = np.asarray(self.model.predict(frame))
         probabilities = np.asarray(self.model.predict_proba(frame), dtype=float)
         if (
