@@ -8,59 +8,132 @@ import { predictionCases } from '../fixtures/predictionCases'
 import { PredictionExplanation } from '../components/PredictionExplanation'
 import { modelCardHref } from '../api/cardPage'
 import { ServiceAvailability } from '../components/ServiceAvailability'
+import { FieldAssistance } from '../components/FieldAssistance'
+import type { FieldHelp } from '../components/FieldAssistance'
+import { useSpeechPlayback } from '../hooks/useSpeechPlayback'
 
 const fields: {
   name: keyof PredictionInput
   label: string
-  help: string
+  question: string
+  how: string
+  help: FieldHelp
   integer: boolean
 }[] = [
   {
     name: 'idade',
     label: 'Idade',
-    help: 'Idade em anos completos.',
+    question: 'Qual é a idade da pessoa, em anos completos?',
+    how: 'Digite só o número inteiro, sem a palavra anos. Por exemplo: 35.',
+    help: {
+      what: 'Quantos anos a pessoa tem hoje, contando só os anos completos.',
+      where:
+        'Documento de identidade ou data de nascimento. Se você só sabe a data de nascimento, subtraia o ano de nascimento do ano atual e, se o aniversário ainda não passou, subtraia mais um.',
+      unknown:
+        'O modelo foi treinado com adultos: os exemplos do projeto começam aos 21 anos.',
+    },
     integer: true,
   },
   {
     name: 'gestacoes',
     label: 'Gestações',
-    help: 'Número de gestações registradas.',
+    question: 'Quantas vezes a pessoa já engravidou?',
+    how: 'Digite o número inteiro. Se nunca engravidou, digite zero.',
+    help: {
+      what: 'O total de gestações registradas, incluindo as que não chegaram ao parto.',
+      where:
+        'Histórico clínico ou cartão de pré-natal. Uma gravidez de gêmeos conta como uma gestação.',
+      unknown:
+        'Use zero somente se nunca houve gestação. Se não souber ou o campo não se aplicar, não chute: esta demonstração não oferece uma opção para esses casos.',
+    },
     integer: true,
   },
   {
     name: 'glicose_plasmatica',
     label: 'Glicose plasmática',
-    help: 'Medida de glicose plasmática do registro.',
+    question:
+      'Qual é o valor da glicose no sangue, em miligramas por decilitro?',
+    how: 'Digite o número inteiro do exame, sem a unidade. Por exemplo: 110.',
+    help: {
+      what: 'A quantidade de açúcar (glicose) no plasma do sangue.',
+      where:
+        'Exame de sangue de glicemia, que mostra o resultado em mg/dL. No dataset Pima, em que este se baseia, a medida foi feita duas horas após um teste de tolerância à glicose.',
+      unknown:
+        'Sem o exame, a predição perde o sentido. Para testar a tela, selecione um caso de teste.',
+    },
     integer: true,
   },
   {
     name: 'pressao_arterial_diastolica',
     label: 'Pressão arterial diastólica',
-    help: 'Medida da pressão arterial diastólica.',
+    question:
+      'Qual é a pressão arterial diastólica, a pressão mínima, em milímetros de mercúrio?',
+    how: 'Digite só o segundo número da pressão. Por exemplo: se for 120 por 80, digite 80.',
+    help: {
+      what: 'É o número menor da pressão arterial, medido quando o coração relaxa entre os batimentos.',
+      where:
+        'Aparelho de pressão ou ficha de consulta. Se o aparelho mostrar 12 por 8, multiplique o 8 por dez: 80.',
+      unknown:
+        'Se você não mediu, procure uma farmácia ou unidade de saúde. Para testar a tela, selecione um caso de teste.',
+    },
     integer: true,
   },
   {
     name: 'espessura_triceps',
     label: 'Espessura do tríceps',
-    help: 'Medida da dobra cutânea na região do tríceps.',
+    question: 'Qual é a espessura da dobra de pele do tríceps, em milímetros?',
+    how: 'Digite o número inteiro em milímetros. Por exemplo: 25.',
+    help: {
+      what: 'A espessura da dobra de pele na parte de trás do braço, que ajuda a estimar a gordura corporal.',
+      where:
+        'É medida por profissional de saúde com um aparelho chamado adipômetro ou plicômetro. Dificilmente se mede em casa.',
+      unknown:
+        'Se não tiver essa medida, peça a um profissional. Para testar a tela, selecione um caso de teste. O resultado ficará menos confiável.',
+    },
     integer: true,
   },
   {
     name: 'insulina_serica',
     label: 'Insulina sérica',
-    help: 'Medida de insulina sérica do registro.',
+    question:
+      'Qual é o valor da insulina no sangue, em microunidades por mililitro?',
+    how: 'Digite o número inteiro do exame, sem a unidade. Por exemplo: 80.',
+    help: {
+      what: 'A quantidade do hormônio insulina presente no sangue.',
+      where:
+        'Exame de sangue de insulina, pedido por médico. O resultado costuma vir em µU/mL. No dataset Pima, foi medida duas horas após o teste de glicose.',
+      unknown:
+        'Se você não tem o exame, não chute um valor. Para testar a tela, selecione um caso de teste.',
+    },
     integer: true,
   },
   {
     name: 'imc',
     label: 'IMC',
-    help: 'Índice de massa corporal.',
+    question: 'Qual é o índice de massa corporal, o IMC?',
+    how: 'Digite o número, com vírgula ou ponto para as casas decimais. Por exemplo: 24,2.',
+    help: {
+      what: 'Um número que relaciona peso e altura. Fórmula: peso em quilos dividido pela altura em metros ao quadrado.',
+      where:
+        'Aparece em consultas e balanças de bioimpedância. O IMC também pode ser calculado a partir do peso e da altura.',
+      unknown:
+        'Se não souber o valor, calcule o IMC a partir do peso e da altura. Para testar a tela, selecione um caso de teste.',
+    },
     integer: false,
   },
   {
     name: 'indice_hereditariedade_diabetes',
     label: 'Índice de hereditariedade de diabetes',
-    help: 'Índice numérico presente no dataset; não é uma resposta de sim ou não.',
+    question:
+      'Qual é o índice de hereditariedade de diabetes, que resume o histórico de diabetes na família?',
+    how: 'Digite o número com vírgula ou ponto. Valores comuns ficam entre 0,1 e 1,3. Por exemplo: 0,4.',
+    help: {
+      what: 'Um número calculado a partir de quantos parentes têm diabetes e do quão próximos são. Quanto maior, mais histórico familiar.',
+      where:
+        'Não existe em exames: ele foi criado pelos pesquisadores do dataset. Não é uma pergunta de sim ou não.',
+      unknown:
+        'Quase ninguém sabe calcular este índice. Se a pessoa tem pouco ou nenhum histórico familiar, valores baixos, perto de 0,1 a 0,3, são os mais próximos. Na dúvida, não chute: para testar a tela, selecione um caso de teste.',
+    },
     integer: false,
   },
 ]
@@ -79,6 +152,7 @@ export function LandingPage() {
   const [values, setValues] = useState<FormValues>(emptyForm)
   const [state, setState] = useState<PredictionState>({ status: 'idle' })
   const [selectedCase, setSelectedCase] = useState<string | null>(null)
+  const { activeTarget, message: speechMessage, speak } = useSpeechPlayback()
   const request = useRef<AbortController | null>(null)
   const resultHeading = useRef<HTMLHeadingElement>(null)
 
@@ -209,9 +283,9 @@ export function LandingPage() {
               <legend className="sr-only">
                 Oito atributos utilizados pelo modelo. Todos são obrigatórios.
               </legend>
-              {fields.map((field) => (
-                <div className="form-field" key={field.name}>
-                  <label htmlFor={field.name}>{field.label}</label>
+              {fields.map((field) => {
+                const question = `${field.question} ${field.how}`
+                const input = (
                   <input
                     id={field.name}
                     name={field.name}
@@ -221,7 +295,7 @@ export function LandingPage() {
                     step={field.integer ? '1' : 'any'}
                     required
                     value={values[field.name]}
-                    aria-describedby={`${field.name}-help`}
+                    aria-describedby={`${field.name}-question`}
                     onChange={(event) => {
                       clearResult()
                       setValues((previous) => ({
@@ -231,10 +305,29 @@ export function LandingPage() {
                       setSelectedCase(null)
                     }}
                   />
-                  <small id={`${field.name}-help`}>{field.help}</small>
-                </div>
-              ))}
+                )
+
+                return (
+                  <div className="form-field" key={field.name}>
+                    <label htmlFor={field.name}>{field.label}</label>
+                    <FieldAssistance
+                      id={field.name}
+                      label={field.label}
+                      question={question}
+                      input={input}
+                      help={field.help}
+                      activeTarget={activeTarget}
+                      speak={speak}
+                    />
+                  </div>
+                )
+              })}
             </fieldset>
+            {speechMessage && (
+              <p className="sr-only" aria-live="polite" aria-atomic="true">
+                {speechMessage}
+              </p>
+            )}
             <div className="form-actions">
               <button
                 type="submit"

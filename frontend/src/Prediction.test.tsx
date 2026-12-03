@@ -17,6 +17,10 @@ const result = {
   model_name: 'niddk-diabetes-xgboost',
   model_version: 5,
 }
+const originalSpeechSynthesis = Object.getOwnPropertyDescriptor(
+  window,
+  'speechSynthesis',
+)
 
 function expectedCaseValues(item: (typeof predictionCases)[number]) {
   return {
@@ -48,6 +52,9 @@ afterEach(() => {
   cleanup()
   mockFetch.mockReset()
   vi.unstubAllGlobals()
+  if (originalSpeechSynthesis)
+    Object.defineProperty(window, 'speechSynthesis', originalSpeechSynthesis)
+  else Reflect.deleteProperty(window, 'speechSynthesis')
 })
 
 describe('Formulário de predição', () => {
@@ -66,6 +73,68 @@ describe('Formulário de predição', () => {
       expect(input).toBeRequired()
     }
     expect(mockFetch).not.toHaveBeenCalled()
+  })
+
+  it('shows and reads each prototype question, stopping the previous field audio', async () => {
+    class MockUtterance {
+      lang = ''
+      onend: ((event: SpeechSynthesisEvent) => void) | null = null
+      onerror: ((event: SpeechSynthesisErrorEvent) => void) | null = null
+      readonly text: string
+      constructor(text: string) {
+        this.text = text
+      }
+    }
+
+    let spoken: SpeechSynthesisUtterance | undefined
+    const cancel = vi.fn()
+    const speak = vi.fn((utterance: SpeechSynthesisUtterance) => {
+      spoken = utterance
+    })
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { cancel, speak },
+    })
+    vi.stubGlobal('SpeechSynthesisUtterance', MockUtterance)
+
+    render(<App />)
+    const descriptions = [
+      'Qual é a idade da pessoa, em anos completos? Digite só o número inteiro, sem a palavra anos. Por exemplo: 35.',
+      'Quantas vezes a pessoa já engravidou? Digite o número inteiro. Se nunca engravidou, digite zero.',
+      'Qual é o valor da glicose no sangue, em miligramas por decilitro? Digite o número inteiro do exame, sem a unidade. Por exemplo: 110.',
+      'Qual é a pressão arterial diastólica, a pressão mínima, em milímetros de mercúrio? Digite só o segundo número da pressão. Por exemplo: se for 120 por 80, digite 80.',
+      'Qual é a espessura da dobra de pele do tríceps, em milímetros? Digite o número inteiro em milímetros. Por exemplo: 25.',
+      'Qual é o valor da insulina no sangue, em microunidades por mililitro? Digite o número inteiro do exame, sem a unidade. Por exemplo: 80.',
+      'Qual é o índice de massa corporal, o IMC? Digite o número, com vírgula ou ponto para as casas decimais. Por exemplo: 24,2.',
+      'Qual é o índice de hereditariedade de diabetes, que resume o histórico de diabetes na família? Digite o número com vírgula ou ponto. Valores comuns ficam entre 0,1 e 1,3. Por exemplo: 0,4.',
+    ]
+
+    for (const description of descriptions) {
+      expect(screen.getByText(description)).toBeInTheDocument()
+    }
+    expect(
+      screen.getAllByRole('button', { name: 'Ouvir a pergunta' }),
+    ).toHaveLength(8)
+    expect(screen.getAllByText('Está com dúvida? Ver explicação')).toHaveLength(
+      8,
+    )
+
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Ouvir a pergunta' })[0],
+    )
+    expect(spoken?.text).toBe(descriptions[0])
+    expect(spoken?.lang).toBe('pt-BR')
+
+    await userEvent.click(
+      screen.getAllByRole('button', { name: 'Ouvir a pergunta' })[0],
+    )
+    expect(spoken?.text).toBe(descriptions[1])
+    expect(cancel).toHaveBeenCalledTimes(2)
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Parar de ouvir' }),
+    )
+    expect(screen.queryByRole('button', { name: 'Parar de ouvir' })).toBeNull()
+    expect(cancel).toHaveBeenCalledTimes(3)
   })
 
   it.each(predictionCases)(

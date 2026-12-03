@@ -1,12 +1,14 @@
 import { LandingPage } from './pages/LandingPage'
 import { HomePage } from './pages/HomePage'
 import { ModelCardPage } from './pages/ModelCardPage'
+import { AccessibilityControls } from './components/AccessibilityControls'
 import './App.css'
 
 function App() {
   const path = window.location.pathname.replace(/\/$/, '') || '/'
   return (
     <div className="app-shell">
+      <AccessibilityControls />
       <header className="top-bar">
         <a
           className="brand-lockup"
