@@ -305,38 +305,29 @@ npm run build
 
 ### Avaliação e explicabilidade local
 
-Após registrar um modelo pelo notebook 03, execute `ml/notebooks/04-explainable-niddk-diabetes.ipynb` no ambiente `ml` (Python 3.12). Informe `MODEL_VERSION` como inteiro positivo e mantenha o servidor MLflow local ativo. O notebook exige os metadados de dados, contrato e divisão treino/teste registrados pelo 03.
+Após registrar um modelo pelo notebook 03 `ml/notebooks/03-mlflow-niddk-diabetes.ipynb`, execute o notebook 04 `ml/notebooks/04-explainable-niddk-diabetes.ipynb` no ambiente `ml` (Python 3.12) informando `MODEL_VERSION` obtido no registro do modelo como inteiro positivo e mantendo o servidor MLflow local ativo. O notebook exige os metadados de dados, contrato e divisão treino/teste registrados pelo 03.
 
-O MLflow registra uma nova execução de avaliação ligada à versão e à execução de treinamento. Os relatórios JSON e gráficos ficam também em `outputs/explainability/<modelo>/<versão>/<execução>/`. O relatório global usa métricas do teste completo e SHAP de uma amostra; os exemplos individuais não substituem o cálculo de explicações para novas consultas na API. O backend e o frontend atual já consomem esses artefatos. Em `backend/.env`, fixe `APP_MLFLOW_MODEL_VERSION` na versão avaliada e configure `APP_MLFLOW_EVALUATION_RUN_ID` com o ID da execução **de avaliação** exibido no final do notebook 04 (não o ID do treinamento). Reinicie a API depois de alterar a configuração.
+Após isso, em `backend/.env`, fixe `APP_MLFLOW_MODEL_VERSION` na versão avaliada e configure `APP_MLFLOW_EVALUATION_RUN_ID` com o ID da execução **de avaliação** exibido no final do notebook 04 (não o ID do treinamento, este valor é a Run ID). Reinicie a API depois de alterar a configuração.
 
-O backend carrega o explicador uma vez, verifica proveniência e versões das dependências e calcula SHAP para cada nova consulta. `POST /api/predict` inclui `explanation`, com estado `available` ou `unavailable`, referência e contribuições na escala da probabilidade da classe 1. A predição continua disponível se a explicabilidade falhar. `GET /api/model/report` retorna `model_name`, `model_version`, `model_card` e `evaluation`. A documentação e a avaliação são opcionais e independentes (`null` quando ausentes); 503 indica que não há modelo pronto. A resposta não exporta exemplos de pacientes ou índices do dataset.
+O backend carrega o explicador uma vez, verifica proveniência e versões das dependências e calcula SHAP para cada nova consulta. `POST /api/predict` inclui `explanation`, com estado `available` ou `unavailable`, referência e contribuições na escala da probabilidade da classe 1.
 
-A tela mantém o resultado imediato e o bloco **Entender este resultado** inicialmente fechado. O link **Ver cartão do modelo** preserva a consulta e abre a documentação completa, a avaliação e os gráficos em uma página própria. Ela não usa as explicações pré-calculadas dos exemplos para novas consultas. O status de prontidão continua indicando a disponibilidade da predição, independentemente da explicabilidade.
+A predição continua disponível se a explicabilidade falhar. `GET /api/model/report` retorna `model_name`, `model_version`, `model_card` e `evaluation`. A documentação e a avaliação são opcionais e independentes. A resposta não exporta exemplos de pacientes ou índices do dataset.
 
-Use apenas registros e artefatos confiáveis: a carga do explicador `cloudpickle` executa código Python. As versões de MLflow, SHAP, XGBoost, NumPy, pandas, scikit-learn e cloudpickle devem coincidir com `metadata/versions.json` da avaliação. Explicações descrevem o comportamento do modelo, não causas clínicas ou recomendações.
+A tela mantém o resultado imediato e o bloco **Entender este resultado** inicialmente fechado. O link **Ver cartão do modelo** preserva a consulta e abre a documentação completa, a avaliação e os gráficos em uma página própria.
+
+> Explicações descrevem o comportamento do modelo, não causas clínicas ou recomendações.
 
 ### Cartão do modelo e disponibilidade
 
-No notebook 03, revise a seção **Documentação do modelo** e o dicionário `MODEL_DOCUMENTATION` antes de registrar uma versão. Os textos de finalidade, público, fora do escopo, proveniência, limitações e avaliações não realizadas são declarações da equipe. A data, a arquitetura, os parâmetros, os atributos e os tamanhos dos conjuntos são derivados do treinamento. O artefato `metadata/model_card.json` pertence à execução de origem da versão registrada.
+Os dados do modelo são registrados e documentados no notebook 03 `ml/notebooks/03-mlflow-niddk-diabetes.ipynb` na seção **Documentação do modelo** e o no dicionário `MODEL_DOCUMENTATION` antes de registrar uma versão.
 
-O notebook 04 exige esse cartão, confere seu vínculo com o treinamento e acrescenta a descrição de Tree SHAP, a escala de saída e o background em `reports/global_report.json`. Para preencher o cartão completo de um modelo anterior, execute o **03 atualizado** e depois o **04**, selecionando a nova versão. Atualize `APP_MLFLOW_MODEL_VERSION` e `APP_MLFLOW_EVALUATION_RUN_ID` no backend e reinicie a API. As versões antigas continuam consultáveis, com documentação ausente explicitamente indicada; não adicionamos retrospectivamente textos a experimentos antigos.
+Os textos de finalidade, público, fora do escopo, proveniência, limitações e avaliações não realizadas são declarações da equipe.
+
+A data, a arquitetura, os parâmetros, os atributos e os tamanhos dos conjuntos são derivados do treinamento.
 
 `GET /api/health/status` agrega três estados independentes: `api` (`connected`), `mlflow` (`connected` ou `unavailable`) e `model` (`ready` ou `unavailable`), com data de verificação e identificação do modelo carregado. A conexão com o MLflow usa seu `/health`, com timeout curto e sem redirecionamento. Uma falha de MLflow não muda a prontidão do modelo em memória. Os endpoints `/live` e `/ready` mantêm seus contratos anteriores.
 
-Na página de consulta, os indicadores usam texto e símbolos além de cores. A verificação ocorre ao abrir a página, a cada 30 segundos e pelo botão **Atualizar status**. Quando a API não responde corretamente, MLflow e modelo aparecem como **Não foi possível verificar**, sem inferir indisponibilidade dos serviços internos.
-
-### Página do cartão e gráficos históricos
-
-O link da consulta abre `/model-card?model=<nome>&version=<versão>&evaluation=<execução>`. A versão é explícita e o ID da avaliação vem da explicação daquele resultado. Quando a explicação está indisponível, o link abre apenas a versão, sem escolher automaticamente uma avaliação mais recente. O endereço é compartilhável e não contém os atributos enviados na consulta. O servidor de frontend deve oferecer fallback de `/model-card` para `index.html`, assim como já faz para `/home`.
-
-A API consulta o registro configurado, sem depender do modelo em memória e sem desserializar modelos ou explicadores:
-
-- `GET /api/models/{nome}/versions/{versão}/card?evaluation_run_id={id}`: documentação, avaliação selecionada e catálogo dos gráficos, incluindo ausências.
-- `GET /api/models/{nome}/versions/{versão}/plots/{id}?evaluation_run_id={id}`: imagem PNG de um gráfico autorizado.
-
-Os IDs de gráficos são mapeados a caminhos fixos no backend; não há endpoint para baixar caminhos arbitrários. A API confere o vínculo entre modelo, treino e avaliação antes de servir imagens e limita o tamanho dos PNGs. Registros ausentes retornam 404; combinações incompatíveis, 409; indisponibilidade do MLflow, 503. Documentação antiga ausente e gráficos não registrados são indicados na página. As consultas históricas exigem que o MLflow esteja acessível, mesmo quando a predição continua funcionando em memória.
-
-A galeria separa treinamento, avaliação no teste e explicabilidade. Gráficos do autolog no treino são identificados como tal; a importância nativa do XGBoost é distinta da importância SHAP. O waterfall é um exemplo do notebook, não a consulta que abriu a página. Títulos e descrições acompanham as imagens; métricas e importância SHAP também aparecem em texto. Os demais gráficos ainda não possuem necessariamente tabelas de valores registradas.
+Na página de consulta, os indicadores usam texto e símbolos além de cores. A verificação ocorre ao abrir a página, a cada 30 segundos e pelo botão **Atualizar status**.
 
 ## Licença
 
